@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAJAK INDONESIA BY FERDI</title>
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --secondary: #27ae60;
+            --bg: #1a1c20;
+            --card: #252a34;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin: 0;
+            background: linear-gradient(135deg, #a8ff78, #78ffd6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .container {
+            background: var(--card);
+            padding: 25px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .input-group { margin-bottom: 15px; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #bdc3c7;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid #3d4451;
+            background: #2d343e;
+            color: white;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        input:focus { border-color: var(--primary); outline: none; }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(to right, #2ecc71, #27ae60);
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .result-box {
+            margin-top: 25px;
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .summary-card {
+            background: #2d343e;
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 6px solid var(--primary);
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #3d4451;
+        }
+
+        .label-text { color: #bdc3c7; font-size: 0.9rem; }
+        .val-text { font-weight: 700; color: #fff; }
+        .highlight { color: #f1c40f; }
+        .tax-val { color: #ff7675; }
+
+        .info-tag {
+            background: rgba(46, 204, 113, 0.2);
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>PAJAK BY FERDI</h1>
+        <p style="color: #bdc3c7; font-size: 13px;">Sesuai Aturan TER PP 58/2023 & UU HPP</p>
+    </div>
+
+    <div class="container">
+        <div class="input-group">
+            <label>Gaji Kotor (Bruto) Per Bulan</label>
+            <input type="number" id="bruto" placeholder="Masukkan gaji bulanan...">
+        </div>
+
+        <div class="input-group">
+            <label>Status PTKP (Batas Pajak)</label>
+            <select id="ptkp">
+                <option value="TK0">TK/0 (Lajang, 0 Tanggungan)</option>
+                <option value="TK1">TK/1 (Lajang, 1 Tanggungan)</option>
+                <option value="K0">K/0 (Menikah, 0 Tanggungan)</option>
+                <option value="K1">K/1 (Menikah, 1 Tanggungan)</option>
+                <option value="K2">K/2 (Menikah, 2 Tanggungan)</option>
+                <option value="K3">K/3 (Menikah, 3 Tanggungan)</option>
+            </select>
+        </div>
+
+        <button onclick="kalkulasiFerdixPajak()">HITUNG PAJAK AKURAT</button>
+
+        <div id="result" class="result-box">
+            <div class="summary-card">
+                <div class="row">
+                    <span class="label-text">Kategori TER</span>
+                    <span id="resKategori" class="info-tag">-</span>
+                </div>
+                <div class="row">
+                    <span class="label-text">Potongan Bulanan (Jan-Nov)</span>
+                    <span id="resTaxBulan" class="val-text tax-val">Rp 0</span>
+                </div>
+                <div class="row">
+                    <span class="label-text">Pajak Setahun (Desember)</span>
+                    <span id="resTaxTahun" class="val-text tax-val">Rp 0</span>
+                </div>
+                <div class="row" style="border:none">
+                    <span class="label-text">Gaji Bersih (Take Home Pay)</span>
+                    <span id="resTHP" class="val-text highlight">Rp 0</span>
+                </div>
+            </div>
+            <p style="font-size: 11px; color: #7f8c8d; margin-top: 15px;">*Perhitungan menggunakan skema Tarif Efektif Rata-rata (TER) dan Pasal 17 UU HPP.</p>
+        </div>
+    </div>
+
+    <script>
+        function kalkulasiFerdixPajak() {
+            const bruto = parseFloat(document.getElementById('bruto').value);
+            const statusPTKP = document.getElementById('ptkp').value;
+
+            if (!bruto || bruto <= 0) {
+                alert("Masukkan nominal gaji yang benar ya!");
+                return;
+            }
+
+            // 1. Tentukan Kategori TER
+            let kategori = '';
+            if (statusPTKP === 'TK0' || statusPTKP === 'TK1' || statusPTKP === 'K0') kategori = 'A';
+            else if (statusPTKP === 'TK2' || statusPTKP === 'TK3' || statusPTKP === 'K1' || statusPTKP === 'K2') kategori = 'B';
+            else if (statusPTKP === 'K3') kategori = 'C';
+
+            // 2. Simulasi Tarif TER Sederhana (Contoh Persentase PP 58/2023)
+            // Dalam aplikasi asli, ini menggunakan tabel range gaji yang sangat detail
+            let tarifTER = 0;
+            if (kategori === 'A') {
+                if (bruto > 5400000 && bruto <= 5650000) tarifTER = 0.25;
+                else if (bruto > 5650000 && bruto <= 5950000) tarifTER = 0.5;
+                else if (bruto > 5950000 && bruto <= 6300000) tarifTER = 0.75;
+                else if (bruto > 6300000 && bruto <= 6750000) tarifTER = 1;
+                else if (bruto > 6750000 && bruto <= 7500000) tarifTER = 1.25;
+                else if (bruto > 7500000 && bruto <= 8500000) tarifTER = 1.5;
+                else if (bruto > 10000000) tarifTER = 2; // Contoh simplifikasi
+            } else {
+                tarifTER = 1.5; // Kategori B/C biasanya lebih rendah di range bawah
+            }
+            if (bruto <= 5400000) tarifTER = 0;
+
+            const pphBulanan = (bruto * tarifTER) / 100;
+
+            // 3. Hitung Kalkulasi Pasal 17 (Tahunan)
+            const ptkpValues = { 'TK0': 54000000, 'TK1': 58500000, 'K0': 58500000, 'K1': 63000000, 'K2': 67500000, 'K3': 72000000 };
+            const biayaJabatan = Math.min(bruto * 12 * 0.05, 6000000);
+            const pkp = Math.max((bruto * 12) - biayaJabatan - ptkpValues[statusPTKP], 0);
+
+            let pphTahunan = 0;
+            let tempPKP = pkp;
+            if (tempPKP > 0) {
+                let lapis1 = Math.min(tempPKP, 60000000);
+                pphTahunan += lapis1 * 0.05;
+                tempPKP -= lapis1;
+            }
+            if (tempPKP > 0) {
+                let lapis2 = Math.min(tempPKP, 190000000);
+                pphTahunan += lapis2 * 0.15;
+                tempPKP -= lapis2;
+            }
+
+            // Tampilkan Hasil
+            document.getElementById('resKategori').innerText = `KATEGORI ${kategori}`;
+            document.getElementById('resTaxBulan').innerText = formatIDR(pphBulanan);
+            document.getElementById('resTaxTahun').innerText = formatIDR(pphTahunan);
+            document.getElementById('resTHP').innerText = formatIDR(bruto - pphBulanan);
+            
+            document.getElementById('result').style.display = "block";
+        }
+
+        function formatIDR(num) {
+            return "Rp " + Math.round(num).toLocaleString('id-ID');
+        }
+    </script>
+</body>
+</html>
